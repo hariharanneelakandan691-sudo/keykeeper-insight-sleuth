@@ -17,6 +17,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ConsoleIndexRouteImport } from './routes/console.index'
 import { Route as ConsoleActivityRouteImport } from './routes/console.activity'
 import { Route as ConsoleIncidentsRouteImport } from './routes/console.incidents'
+import { Route as ConsoleMonitorRouteImport } from './routes/console.monitor'
 import { Route as ConsoleRecoveryRouteImport } from './routes/console.recovery'
 import { Route as ConsoleSettingsRouteImport } from './routes/console.settings'
 import { Route as ApiPublicRecoveryRouteImport } from './routes/api/public/recovery'
@@ -62,6 +63,11 @@ const ConsoleIncidentsRoute = ConsoleIncidentsRouteImport.update({
   path: '/incidents',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleMonitorRoute = ConsoleMonitorRouteImport.update({
+  id: '/monitor',
+  path: '/monitor',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleRecoveryRoute = ConsoleRecoveryRouteImport.update({
   id: '/recovery',
   path: '/recovery',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/console/activity': typeof ConsoleActivityRoute
   '/console/incidents': typeof ConsoleIncidentsRoute
+  '/console/monitor': typeof ConsoleMonitorRoute
   '/console/recovery': typeof ConsoleRecoveryRoute
   '/console/settings': typeof ConsoleSettingsRoute
   '/console/': typeof ConsoleIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/console/activity': typeof ConsoleActivityRoute
   '/console/incidents': typeof ConsoleIncidentsRoute
+  '/console/monitor': typeof ConsoleMonitorRoute
   '/console/recovery': typeof ConsoleRecoveryRoute
   '/console/settings': typeof ConsoleSettingsRoute
   '/console': typeof ConsoleIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/console/activity': typeof ConsoleActivityRoute
   '/console/incidents': typeof ConsoleIncidentsRoute
+  '/console/monitor': typeof ConsoleMonitorRoute
   '/console/recovery': typeof ConsoleRecoveryRoute
   '/console/settings': typeof ConsoleSettingsRoute
   '/console/': typeof ConsoleIndexRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/console/activity'
     | '/console/incidents'
+    | '/console/monitor'
     | '/console/recovery'
     | '/console/settings'
     | '/console/'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/console/activity'
     | '/console/incidents'
+    | '/console/monitor'
     | '/console/recovery'
     | '/console/settings'
     | '/console'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/console/activity'
     | '/console/incidents'
+    | '/console/monitor'
     | '/console/recovery'
     | '/console/settings'
     | '/console/'
@@ -237,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleIncidentsRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/console/monitor': {
+      id: '/console/monitor'
+      path: '/monitor'
+      fullPath: '/console/monitor'
+      preLoaderRoute: typeof ConsoleMonitorRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/console/recovery': {
       id: '/console/recovery'
       path: '/recovery'
@@ -271,6 +290,7 @@ declare module '@tanstack/react-router' {
 interface ConsoleRouteChildren {
   ConsoleActivityRoute: typeof ConsoleActivityRoute
   ConsoleIncidentsRoute: typeof ConsoleIncidentsRoute
+  ConsoleMonitorRoute: typeof ConsoleMonitorRoute
   ConsoleRecoveryRoute: typeof ConsoleRecoveryRoute
   ConsoleSettingsRoute: typeof ConsoleSettingsRoute
   ConsoleIndexRoute: typeof ConsoleIndexRoute
@@ -279,6 +299,7 @@ interface ConsoleRouteChildren {
 const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleActivityRoute: ConsoleActivityRoute,
   ConsoleIncidentsRoute: ConsoleIncidentsRoute,
+  ConsoleMonitorRoute: ConsoleMonitorRoute,
   ConsoleRecoveryRoute: ConsoleRecoveryRoute,
   ConsoleSettingsRoute: ConsoleSettingsRoute,
   ConsoleIndexRoute: ConsoleIndexRoute,

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowUpRight, FlaskConical, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Terminal, X, Search, Sparkles } from "lucide-react";
+import { Activity, ArrowUpRight, FlaskConical, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Terminal, X, Search, Sparkles, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
 import { useSentinelAuth } from "./auth-provider";
@@ -13,6 +13,7 @@ import { approveSimulation, startSimulation, type MetricSample, type ScenarioId,
 import { livePollInterval, type LiveIncident } from "@/lib/sentinel-live";
 
 type ConsoleContextValue = {
+  ownerTermsAccepted: boolean; setOwnerTermsAccepted: (accepted: boolean) => void; ownerConnected: boolean; setOwnerConnected: (connected: boolean) => void;
   incidents: LiveIncident[]; approveLive: (id: string) => Promise<boolean>; approvalBusy: boolean; approvalError: string;
   samples: MetricSample[]; keyConfigured: boolean; adaptionConfigured: boolean; webhookConfigured: boolean; fetching: boolean; loadError: string;
   simulation: Simulation | null; mode: "live" | "simulation"; setMode: (mode: "live" | "simulation") => void;
@@ -30,6 +31,7 @@ const navigation = [
   { to: "/console/incidents", label: "Incidents & Investigation", icon: Search },
   { to: "/console/recovery", label: "Recovery & Verification", icon: ShieldCheck },
   { to: "/console/activity", label: "Activity log", icon: Terminal },
+  { to: "/console/monitor", label: "External URL Monitor", icon: Globe },
   { to: "/console/settings", label: "Settings", icon: Settings },
 ] as const;
 function SessionGate({ children }: { children: ReactNode }) {
@@ -52,6 +54,8 @@ function ConsoleWorkspace() {
   const [simulation, setSimulation] = useState<Simulation | null>(null);
   const [mode, setMode] = useState<"live" | "simulation">("live");
   const [events, setEvents] = useState<{ time: string; message: string }[]>([]);
+  const [ownerTermsAccepted, setOwnerTermsAccepted] = useState(false);
+  const [ownerConnected, setOwnerConnected] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -95,20 +99,21 @@ function ConsoleWorkspace() {
     finally { setApprovalBusy(false); }
   }
   const value: ConsoleContextValue = {
+    ownerTermsAccepted, setOwnerTermsAccepted, ownerConnected, setOwnerConnected,
     incidents: query.data?.incidents ?? [], approveLive, approvalBusy, approvalError,
     samples: query.data?.samples ?? [], keyConfigured: query.data?.keyConfigured ?? false, adaptionConfigured: query.data?.adaptionConfigured ?? false, webhookConfigured: query.data?.webhookConfigured ?? false,
     fetching: query.isPending, loadError: query.error ? "Unable to load your workspace. Please retry." : "",
     simulation, mode, setMode, runScenario, reset, recover, events, refresh: () => query.refetch(),
   };
-  return <ConsoleContext.Provider value={value}><div className={`console-shell dashboard-shell ${collapsed ? "sidebar-mini" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
+  return <ConsoleContext.Provider value={value}><div className={`console-shell dashboard-shell w-full overflow-x-hidden ${collapsed ? "sidebar-mini" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
     {mobileOpen && <Button variant="ghost" className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X /></Button>}
     <aside className="console-sidebar dashboard-sidebar" aria-label="Main navigation">
       <div className="sidebar-brand"><Brand /></div><div className="eyebrow mt-10 mb-4 sidebar-label">OPERATIONS / WORKSPACE</div>
       <nav className="flex flex-col gap-2 mt-5">{navigation.map(({ to, label, icon: Icon }) => <Button asChild key={to} variant={pathname.replace(/\/$/, "") === to ? "secondary" : "ghost"} className="dashboard-nav-item" title={collapsed ? label : undefined}><Link to={to} aria-label={label} aria-current={pathname.replace(/\/$/, "") === to ? "page" : undefined}><Icon /><span className="sidebar-label">{label}</span></Link></Button>)}</nav>
       <div className="mt-auto pt-20"><div className="border-t border-border pt-5 sidebar-label"><p className="eyebrow"><Activity size={12} />{value.samples.length ? "TELEMETRY CONNECTED" : "AWAITING TELEMETRY"}</p><p className="font-mono text-[9px] text-muted-foreground leading-6 mt-3">TRIVORA 2026<br />Human-approved operations</p></div><Button asChild variant="ghost" className="justify-start mt-5 text-xs" title="Back to showcase"><Link to="/"><ArrowUpRight /><span className="sidebar-label">Back to showcase</span></Link></Button></div>
     </aside>
-    <main className="console-main"><header className="console-topbar"><div className="flex items-center gap-3 min-w-0"><Button variant="ghost" size="icon" className="desktop-sidebar-toggle" title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</Button><Button variant="ghost" size="icon" className="mobile-sidebar-toggle" title="Open navigation" aria-label="Open navigation" onClick={() => setMobileOpen(!mobileOpen)}><Menu /></Button><span className="text-sm">Operations console</span></div><div className="flex items-center gap-3">{value.adaptionConfigured && <span className="adaption-badge" role="status"><Sparkles size={12} />Powered by Adaption AI</span>}<span className="eyebrow dashboard-private">PRIVATE WORKSPACE</span><Button variant="ghost" size="icon" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><LogOut /></Button></div></header>
-      <div className="console-body">{signOutError && <p className="console-alert" role="alert">{signOutError}</p>}{value.loadError && <div className="console-alert" role="alert">{value.loadError}<Button variant="outline" size="sm" className="ml-3" onClick={() => void value.refresh()}>Retry</Button></div>}<Outlet /></div>
+    <main className="console-main w-full overflow-x-hidden"><header className="console-topbar"><div className="flex items-center gap-3 min-w-0"><Button variant="ghost" size="icon" className="desktop-sidebar-toggle" title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</Button><Button variant="ghost" size="icon" className="mobile-sidebar-toggle" title="Open navigation" aria-label="Open navigation" onClick={() => setMobileOpen(!mobileOpen)}><Menu /></Button><span className="text-sm min-w-0 truncate">Operations console</span></div><div className="flex min-w-0 items-center gap-3">{value.adaptionConfigured && <span className="adaption-badge" role="status"><Sparkles size={12} />Powered by Adaption AI</span>}<span className="eyebrow dashboard-private">PRIVATE WORKSPACE</span><Button variant="ghost" size="icon" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><LogOut /></Button></div></header>
+      <div className="console-body w-full min-w-0">{signOutError && <p className="console-alert" role="alert">{signOutError}</p>}{value.loadError && <div className="console-alert" role="alert">{value.loadError}<Button variant="outline" size="sm" className="ml-3" onClick={() => void value.refresh()}>Retry</Button></div>}<Outlet /></div>
     </main>
   </div></ConsoleContext.Provider>;
 }

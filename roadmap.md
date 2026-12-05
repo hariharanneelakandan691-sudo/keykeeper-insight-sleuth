@@ -6,3 +6,9 @@
 - [x] Verify rules, authenticated screens, and delivery end to end.
 - [x] Use GET http://localhost:8000/recover by default, overridable with SENTINEL_RECOVER_URL.
 - [ ] Verify a real Adaption response and recovery on the user’s connected host (requires their configured provider key and running host; controlled test host passed).
+
+# HEALSTACK CORE upgrade
+- [ ] Rebrand customer-facing product identity without changing integration identifiers.
+- [ ] Update Adaption model and preserve Gemini fallback.
+- [ ] Add authenticated External URL Monitor and consent-gated owner onboarding.
+- [ ] Apply mobile stacking and verify layouts, monitor flow, and safety tests.

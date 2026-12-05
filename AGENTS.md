@@ -42,3 +42,6 @@ use the editor.
 - Persist live incidents separately from simulations with one active incident per workspace; the unique active index provides durable single-flight AI investigation and failures never auto-retry.
 - Deliver human-approved live recovery with a service-only atomic consume operation, authenticated owner approval, host execution reports, and subsequent healthy telemetry; delivery alone is not proof of recovery.
 - Run host telemetry and recovery polling independently at a two-second cadence with an explicitly configured loopback action; never execute model-generated commands or send workspace credentials to the local app.
+
+- Keep external URL checks in an authenticated server function with public-only DNS validation, no forwarded credentials, bounded requests, and no redirect following; inspection must never alter host recovery.
+- Keep new owner-onboarding consent in workspace session state and reuse settings telemetry controls; acknowledgment is not domain verification and must not change existing sender access.

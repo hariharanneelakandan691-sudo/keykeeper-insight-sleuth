@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Sentinel — Controlled operations" },
-      { name: "description", content: "Observe, investigate, and recover controlled systems with Sentinel." },
+      { title: "HEALSTACK CORE — Controlled operations" },
+      { name: "description", content: "Observe, investigate, and recover controlled systems with HEALSTACK CORE." },
       { name: "author", content: "TRIVORA 2026" },
-      { property: "og:title", content: "Sentinel — Controlled operations" },
+      { property: "og:title", content: "HEALSTACK CORE — Controlled operations" },
       { property: "og:description", content: "Human-approved operations for resilient systems." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

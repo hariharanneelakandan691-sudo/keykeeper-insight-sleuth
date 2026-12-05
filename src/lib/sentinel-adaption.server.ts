@@ -1,4 +1,4 @@
-export const adaptionModel = "qwen3.5-397b";
+export const adaptionModel = "gemma-4-31b-it";
 type AdaptionResult = { output?: unknown; output_text?: unknown; text?: unknown; response?: unknown; result?: unknown; choices?: { message?: { content?: unknown }; text?: unknown }[] };
 function extractText(result: AdaptionResult): string {
   const candidates = [result.output_text, result.output, result.text, result.response, result.result, result.choices?.[0]?.message?.content, result.choices?.[0]?.text];

@@ -30,9 +30,9 @@ describe("Live host rules", () => {
     expect(liveTelemetrySchema.safeParse({ ...healthyMetrics, user_id: "other" }).success).toBe(false);
   });
   it("blocks approval before successful AI investigation and after delivery", () => {
-    expect(canApproveLiveRecovery({ status: "ready", model: "adaption/qwen3.5-397b" })).toBe(true);
+    expect(canApproveLiveRecovery({ status: "ready", model: "adaption/gemma-4-31b-it" })).toBe(true);
     for (const status of ["investigating", "failed", "dispatched", "verifying", "resolved", "recovery_pending"]) {
-      expect(canApproveLiveRecovery({ status, model: "adaption/qwen3.5-397b" })).toBe(false);
+      expect(canApproveLiveRecovery({ status, model: "adaption/gemma-4-31b-it" })).toBe(false);
     }
     expect(canApproveLiveRecovery({ status: "ready", model: "" })).toBe(false);
   });
@@ -70,9 +70,9 @@ describe("Durable live investigation", () => {
     const body = fetcher.mock.calls[0]?.[1]?.body;
     if (typeof body !== "string") throw new Error("No investigation payload");
     const payload = JSON.parse(body) as { model: string; input: string };
-    expect(payload.model).toBe("qwen3.5-397b");
+    expect(payload.model).toBe("gemma-4-31b-it");
     expect(payload.input).toContain('"error_rate":100');
-    expect(updates.at(-1)).toMatchObject({ status: "ready", model: "adaption/qwen3.5-397b" });
+    expect(updates.at(-1)).toMatchObject({ status: "ready", model: "adaption/gemma-4-31b-it" });
   });
   it("does not call AI again when an active incident already exists", async () => {
     duplicate = true;
