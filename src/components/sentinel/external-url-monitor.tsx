@@ -33,7 +33,7 @@ export function ExternalUrlMonitor() {
       <form onSubmit={(event) => { event.preventDefault(); void check(); }}>
         <label className="form-label" htmlFor="external-url">Public HTTPS URL</label>
         <div className="flex flex-col md:flex-row gap-3 w-full min-w-0">
-          <input id="external-url" className="form-input min-w-0 flex-1" type="url" placeholder="https://your-site.com" value={url} onChange={(event) => setUrl(event.target.value)} maxLength={2048} required />
+          <input id="external-url" className="form-input min-w-0 shrink-0 md:flex-1" type="url" placeholder="https://your-site.com" value={url} onChange={(event) => setUrl(event.target.value)} maxLength={2048} required />
           <Button variant="hero" type="submit" disabled={busy} className="shrink-0">{busy ? <LoaderCircle className="animate-spin" /> : <Activity />}{busy ? "Checking…" : "Inspect URL"}</Button>
         </div>
       </form>
@@ -54,7 +54,7 @@ export function ExternalUrlMonitor() {
     <article className="owner-access-card">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-start"><div className="min-w-0"><div className="eyebrow text-primary mb-3">OWNER CONNECTION</div><h2 className="text-lg">Enable Owner Access &amp; Connect</h2></div><ShieldCheck className="text-primary shrink-0" size={24} /></div>
       <p className="text-xs text-muted-foreground leading-6 mt-4">Connect telemetry only from systems you own or are authorized to manage. A public URL check does not grant control of a website.</p>
-      <div className="flex items-start gap-3 mt-5"><Checkbox id="owner-terms" checked={ownerTermsAccepted} onCheckedChange={(checked) => { setOwnerTermsAccepted(checked === true); if (checked !== true) setOwnerConnected(false); }} /><label htmlFor="owner-terms" className="text-xs leading-5 min-w-0">I confirm my authorization and accept the Terms &amp; Conditions.</label></div>
+      <div className="flex items-start gap-3 mt-5"><Checkbox id="owner-terms" className="self-start" checked={ownerTermsAccepted} onCheckedChange={(checked) => { setOwnerTermsAccepted(checked === true); if (checked !== true) setOwnerConnected(false); }} /><label htmlFor="owner-terms" className="text-xs leading-5 min-w-0">I confirm my authorization and accept the Terms &amp; Conditions.</label></div>
       <div className="flex flex-col md:flex-row items-start md:items-center gap-3 mt-5"><Button variant="hero" disabled={!canConnectOwner(ownerTermsAccepted)} onClick={() => setOwnerConnected(true)}><ShieldCheck />{ownerConnected ? "Owner onboarding enabled" : "Enable Owner Access & Connect"}<ArrowRight /></Button><Button variant="ghost" size="sm" onClick={() => setTermsOpen(true)}>Terms &amp; Conditions</Button></div>
     </article>
     {ownerConnected && ownerTermsAccepted && <div className="w-full min-w-0" aria-label="Owner telemetry onboarding"><ConsoleSettings telemetryOnly /></div>}

@@ -243,6 +243,7 @@
 .monitor-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
 .monitor-value { font: 22px/1.4 var(--font-mono); margin-top: 22px; overflow-wrap: anywhere; }
 .owner-access-card { margin-top: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 24px; }
+.owner-access-card [role="checkbox"] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; }
 @media (max-width: 767px) {
   .site-header, .console-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .console-topbar .adaption-badge { white-space: normal; max-width: 125px; font-size: 8px; }
