@@ -17,6 +17,8 @@ export type Database = {
       sentinel_live_incidents: {
         Row: {
           approved_at: string | null
+          approved_by: string | null
+          approved_via: string | null
           created_at: string
           diagnosis: string
           dispatched_at: string | null
@@ -26,7 +28,10 @@ export type Database = {
           id: string
           investigation_expires_at: string
           model: string
+          rejected_at: string | null
+          rejected_by: string | null
           resolved_at: string | null
+          severity: string | null
           status: string
           updated_at: string
           user_id: string
@@ -34,6 +39,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           approved_at?: string | null
+          approved_by?: string | null
+          approved_via?: string | null
           created_at?: string
           diagnosis?: string
           dispatched_at?: string | null
@@ -43,13 +50,18 @@ export type Database = {
           id?: string
           investigation_expires_at?: string
           model?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
           resolved_at?: string | null
+          severity?: string | null
           status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           approved_at?: string | null
+          approved_by?: string | null
+          approved_via?: string | null
           created_at?: string
           diagnosis?: string
           dispatched_at?: string | null
@@ -59,7 +71,10 @@ export type Database = {
           id?: string
           investigation_expires_at?: string
           model?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
           resolved_at?: string | null
+          severity?: string | null
           status?: string
           updated_at?: string
           user_id?: string
@@ -137,6 +152,24 @@ export type Database = {
       sentinel_consume_live_recovery: {
         Args: { owner_id: string }
         Returns: string
+      }
+      sentinel_escalate_minor_incident: {
+        Args: { new_evidence: Json; owner_id: string }
+        Returns: string
+      }
+      sentinel_finish_live_investigation: {
+        Args: {
+          incident_id: string
+          investigation_ok: boolean
+          owner_id: string
+          result_diagnosis: string
+          result_model: string
+        }
+        Returns: boolean
+      }
+      sentinel_reject_live_incident: {
+        Args: { incident_id: string }
+        Returns: boolean
       }
     }
     Enums: {

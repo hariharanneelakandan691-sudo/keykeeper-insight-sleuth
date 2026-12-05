@@ -12,3 +12,9 @@
 - [x] Update Adaption model and preserve Gemini fallback.
 - [x] Add authenticated External URL Monitor and consent-gated owner onboarding.
 - [x] Apply mobile stacking and verify layouts, monitor flow, and safety tests.
+
+# Severity-based live recovery
+- [x] Classify live telemetry as MAJOR, MINOR, or healthy on the server.
+- [x] Auto-queue investigated MINOR incidents and require signed-in approval for MAJOR incidents, including escalation and AI failures.
+- [x] Add rejection and persistent approval attribution without changing agent API contracts.
+- [x] Verify severity boundaries, escalation, recovery, and the existing test suite.

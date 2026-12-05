@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { telemetrySchema } from "./sentinel-console";
+import { classifyTelemetrySeverity, telemetrySchema } from "./sentinel-console";
 import type { Database } from "@/integrations/supabase/types";
 
 export const livePollInterval = 2000;
@@ -10,9 +10,10 @@ export const liveTelemetrySchema = z.union([
     .transform(({ latency_ms, ...rest }) => ({ ...rest, latency: latency_ms })),
 ]);
 export function triggersLiveIncident(sample: { error_rate: number; latency: number }) {
-  return sample.error_rate > 20 || sample.latency > 1000;
+  return classifyTelemetrySeverity(sample) !== "HEALTHY";
 }
-export function canApproveLiveRecovery(incident: Pick<LiveIncident, "status" | "model">) {
-  return (incident.status === "ready" || incident.status === "recovery_failed") && Boolean(incident.model);
+export function canApproveLiveRecovery(incident: { status: string; severity?: string | null }) {
+  return incident.severity !== "MINOR" && ["ready", "failed", "recovery_failed"].includes(incident.status);
 }
+export const liveRecoveryAction = "Run the connected host’s preconfigured local recovery action";
 export const recoveryReportSchema = z.object({ incident_id: z.string().uuid(), success: z.boolean() }).strict();

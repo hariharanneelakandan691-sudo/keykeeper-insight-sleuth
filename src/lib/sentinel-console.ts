@@ -26,6 +26,12 @@ export function approveSimulation(simulation: Simulation, humanApproved: boolean
   if (!humanApproved || simulation.phase !== "ready") return simulation;
   return { ...simulation, phase: "recovered", samples: [...simulation.samples, ...Array.from({ length: 5 }, (_, i) => ({ ...healthyMetrics, created_at: new Date(now + i * 5000).toISOString() }))] };
 }
+export type TelemetrySeverity = "MAJOR" | "MINOR" | "HEALTHY";
+export function classifyTelemetrySeverity(sample: Pick<z.infer<typeof telemetrySchema>, "error_rate" | "latency">): TelemetrySeverity {
+  if (sample.error_rate >= 50) return "MAJOR";
+  if (sample.latency >= 800) return "MINOR";
+  return "HEALTHY";
+}
 export function isHealthy(sample: z.infer<typeof telemetrySchema>): boolean {
-  return sample.cpu < 85 && sample.memory < 90 && sample.latency < 1000 && sample.error_rate < 5;
+  return classifyTelemetrySeverity(sample) === "HEALTHY";
 }

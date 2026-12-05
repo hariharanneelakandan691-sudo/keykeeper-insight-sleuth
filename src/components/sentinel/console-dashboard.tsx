@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
 import { useSentinelAuth } from "./auth-provider";
 import { supabase } from "@/integrations/supabase/client";
-import { approveLiveRecovery, getConsoleData, investigateSimulation } from "@/lib/sentinel-console.functions";
+import { approveLiveRecovery, getConsoleData, investigateSimulation, rejectLiveIncident } from "@/lib/sentinel-console.functions";
 import { approveSimulation, startSimulation, type MetricSample, type ScenarioId, type Simulation } from "@/lib/sentinel-console";
 
 import { livePollInterval, type LiveIncident } from "@/lib/sentinel-live";
@@ -15,6 +15,7 @@ import { livePollInterval, type LiveIncident } from "@/lib/sentinel-live";
 type ConsoleContextValue = {
   ownerTermsAccepted: boolean; setOwnerTermsAccepted: (accepted: boolean) => void; ownerConnected: boolean; setOwnerConnected: (connected: boolean) => void;
   incidents: LiveIncident[]; approveLive: (id: string) => Promise<boolean>; approvalBusy: boolean; approvalError: string;
+  rejectLive: (id: string) => Promise<boolean>; rejectionBusy: boolean; rejectionError: string;
   samples: MetricSample[]; keyConfigured: boolean; adaptionConfigured: boolean; webhookConfigured: boolean; fetching: boolean; loadError: string;
   simulation: Simulation | null; mode: "live" | "simulation"; setMode: (mode: "live" | "simulation") => void;
   runScenario: (id: ScenarioId) => Promise<void>; reset: () => void; recover: () => void;
@@ -48,8 +49,11 @@ function ConsoleWorkspace() {
   const load = useServerFn(getConsoleData);
   const investigate = useServerFn(investigateSimulation);
   const approve = useServerFn(approveLiveRecovery);
+  const reject = useServerFn(rejectLiveIncident);
   const [approvalBusy, setApprovalBusy] = useState(false);
   const [approvalError, setApprovalError] = useState("");
+  const [rejectionBusy, setRejectionBusy] = useState(false);
+  const [rejectionError, setRejectionError] = useState("");
   const query = useQuery({ queryKey: ["sentinel-console", user?.id], queryFn: () => load(), refetchInterval: livePollInterval, refetchIntervalInBackground: true, retry: 1 });
   const [simulation, setSimulation] = useState<Simulation | null>(null);
   const [mode, setMode] = useState<"live" | "simulation">("live");
@@ -98,9 +102,15 @@ function ConsoleWorkspace() {
     catch { setApprovalError("Live recovery could not be approved. Refresh and check the incident status."); return false; }
     finally { setApprovalBusy(false); }
   }
+  async function rejectLive(id: string) {
+    setRejectionBusy(true); setRejectionError("");
+    try { await reject({ data: { incidentId: id } }); await query.refetch(); return true; }
+    catch { setRejectionError("Incident could not be rejected. Refresh and check its status."); return false; }
+    finally { setRejectionBusy(false); }
+  }
   const value: ConsoleContextValue = {
     ownerTermsAccepted, setOwnerTermsAccepted, ownerConnected, setOwnerConnected,
-    incidents: query.data?.incidents ?? [], approveLive, approvalBusy, approvalError,
+    incidents: query.data?.incidents ?? [], approveLive, approvalBusy, approvalError, rejectLive, rejectionBusy, rejectionError,
     samples: query.data?.samples ?? [], keyConfigured: query.data?.keyConfigured ?? false, adaptionConfigured: query.data?.adaptionConfigured ?? false, webhookConfigured: query.data?.webhookConfigured ?? false,
     fetching: query.isPending, loadError: query.error ? "Unable to load your workspace. Please retry." : "",
     simulation, mode, setMode, runScenario, reset, recover, events, refresh: () => query.refetch(),

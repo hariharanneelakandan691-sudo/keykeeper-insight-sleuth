@@ -40,7 +40,7 @@ use the editor.
 - Call Adaption Labs first (when the account saved a key) then Gemini models server-side with decrypted account keys and explicit fallback errors; provider failures must block simulated recovery rather than inventing AI output.
 
 - Persist live incidents separately from simulations with one active incident per workspace; the unique active index provides durable single-flight AI investigation and failures never auto-retry.
-- Deliver human-approved live recovery with a service-only atomic consume operation, authenticated owner approval, host execution reports, and subsequent healthy telemetry; delivery alone is not proof of recovery.
+- Derive live severity on the server: investigated MINOR incidents auto-queue with policy attribution, while MAJOR incidents (including escalation and AI failure) require authenticated owner approval or rejection; use the service-only atomic consume operation, host execution reports, and subsequent healthy telemetry because delivery alone is not proof of recovery.
 - Run host telemetry and recovery polling independently at a two-second cadence with an explicitly configured loopback action; never execute model-generated commands or send workspace credentials to the local app.
 
 - Keep external URL checks in an authenticated server function with public-only DNS validation, no forwarded credentials, bounded requests, and no redirect following; inspection must never alter host recovery.

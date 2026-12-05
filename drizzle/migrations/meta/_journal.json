@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796507019347,
+      "tag": "0000_add_severity_based_live_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796507247247,
+      "tag": "0001_allow_rejected_live_incidents",
+      "breakpoints": true
+    }
+  ]
 }

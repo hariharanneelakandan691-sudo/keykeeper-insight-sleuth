@@ -6,7 +6,11 @@ import { geminiModels, scenarios, scenarioIds, startSimulation, telemetrySchema 
 export const getConsoleData = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   // Confidential credentials cannot be read by the browser, even with a valid session.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.from("sentinel_live_incidents").update({ status: "failed", diagnosis: "Investigation interrupted or timed out. No recovery executed. Check provider access.", updated_at: new Date().toISOString() }).eq("user_id", context.userId).eq("status", "investigating").lt("investigation_expires_at", new Date().toISOString());
+  const timeoutDiagnosis = "AI investigation interrupted or timed out. Review the telemetry evidence; major recovery still requires signed-in approval.";
+  await Promise.all([
+    supabaseAdmin.from("sentinel_live_incidents").update({ status: "ready", diagnosis: timeoutDiagnosis, updated_at: new Date().toISOString() }).eq("user_id", context.userId).eq("status", "investigating").or("severity.is.null,severity.eq.MAJOR").lt("investigation_expires_at", new Date().toISOString()),
+    supabaseAdmin.from("sentinel_live_incidents").update({ status: "failed", diagnosis: "Investigation interrupted or timed out. Automatic minor recovery was not queued. Retry investigation or check provider access.", updated_at: new Date().toISOString() }).eq("user_id", context.userId).eq("status", "investigating").eq("severity", "MINOR").lt("investigation_expires_at", new Date().toISOString()),
+  ]);
   const [settings, telemetry, incidents] = await Promise.all([
     supabaseAdmin.from("sentinel_settings").select("gemini_key_encrypted,adaption_key_encrypted,webhook_token_hash").eq("user_id", context.userId).maybeSingle(),
     context.supabase.from("sentinel_telemetry").select("cpu,memory,latency,error_rate,created_at").order("created_at", { ascending: false }).limit(60),
@@ -87,6 +91,15 @@ export const approveLiveRecovery = createServerFn({ method: "POST" }).middleware
     const { data: approved, error } = await context.supabase.rpc("sentinel_approve_live_recovery", { incident_id: data.incidentId });
     if (error || !approved) throw new Error("Recovery cannot be approved in its current state.");
     return { approved: true };
+  });
+
+export const rejectLiveIncident = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ incidentId: z.string().uuid() }).strict())
+  .handler(async ({ data, context }) => {
+    const { data: rejected, error } = await context.supabase.rpc("sentinel_reject_live_incident", { incident_id: data.incidentId });
+    if (error) console.error("Live incident rejection failed", error);
+    if (error || !rejected) throw new Error("Incident cannot be rejected in its current state.");
+    return { rejected: true };
   });
 
 export const retryLiveInvestigation = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
