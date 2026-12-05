@@ -9,7 +9,7 @@
 
 # HEALSTACK CORE upgrade
 - [x] Rebrand customer-facing product identity without changing integration identifiers.
-- [x] Update Adaption model and preserve Gemini fallback.
+- [x] Update the Adaption model and provider integration.
 - [x] Add authenticated External URL Monitor and consent-gated owner onboarding.
 - [x] Apply mobile stacking and verify layouts, monitor flow, and safety tests.
 
@@ -18,3 +18,9 @@
 - [x] Auto-queue investigated MINOR incidents and require signed-in approval for MAJOR incidents, including escalation and AI failures.
 - [x] Add rejection and persistent approval attribution without changing agent API contracts.
 - [x] Verify severity boundaries, escalation, recovery, and the existing test suite.
+
+# Adaption AI provider
+- [x] Add a persisted AI provider choice without changing telemetry or recovery behavior.
+- [x] Use the server-only ADAPTION_API_KEY with Adaption's OpenAI-compatible endpoint and explicit errors.
+- [x] Add an authenticated connection test and Adaption attribution on investigation results.
+- [x] Verify provider isolation, existing tests, and the signed-in connection flow.

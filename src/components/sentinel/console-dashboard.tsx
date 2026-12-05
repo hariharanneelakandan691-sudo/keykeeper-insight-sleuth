@@ -11,12 +11,13 @@ import { approveLiveRecovery, getConsoleData, investigateSimulation, rejectLiveI
 import { approveSimulation, startSimulation, type MetricSample, type ScenarioId, type Simulation } from "@/lib/sentinel-console";
 
 import { livePollInterval, type LiveIncident } from "@/lib/sentinel-live";
+import { adaptionModel, type AiProvider } from "@/lib/ai-providers";
 
 type ConsoleContextValue = {
   ownerTermsAccepted: boolean; setOwnerTermsAccepted: (accepted: boolean) => void; ownerConnected: boolean; setOwnerConnected: (connected: boolean) => void;
   incidents: LiveIncident[]; approveLive: (id: string) => Promise<boolean>; approvalBusy: boolean; approvalError: string;
   rejectLive: (id: string) => Promise<boolean>; rejectionBusy: boolean; rejectionError: string;
-  samples: MetricSample[]; keyConfigured: boolean; adaptionConfigured: boolean; webhookConfigured: boolean; fetching: boolean; loadError: string;
+  samples: MetricSample[]; keyConfigured: boolean; adaptionConfigured: boolean; aiProvider: AiProvider; webhookConfigured: boolean; fetching: boolean; loadError: string;
   simulation: Simulation | null; mode: "live" | "simulation"; setMode: (mode: "live" | "simulation") => void;
   runScenario: (id: ScenarioId) => Promise<void>; reset: () => void; recover: () => void;
   events: { time: string; message: string }[]; refresh: () => Promise<unknown>;
@@ -111,7 +112,7 @@ function ConsoleWorkspace() {
   const value: ConsoleContextValue = {
     ownerTermsAccepted, setOwnerTermsAccepted, ownerConnected, setOwnerConnected,
     incidents: query.data?.incidents ?? [], approveLive, approvalBusy, approvalError, rejectLive, rejectionBusy, rejectionError,
-    samples: query.data?.samples ?? [], keyConfigured: query.data?.keyConfigured ?? false, adaptionConfigured: query.data?.adaptionConfigured ?? false, webhookConfigured: query.data?.webhookConfigured ?? false,
+    samples: query.data?.samples ?? [], keyConfigured: query.data?.keyConfigured ?? false, adaptionConfigured: query.data?.adaptionConfigured ?? false, aiProvider: query.data?.aiProvider ?? "gemini", webhookConfigured: query.data?.webhookConfigured ?? false,
     fetching: query.isPending, loadError: query.error ? "Unable to load your workspace. Please retry." : "",
     simulation, mode, setMode, runScenario, reset, recover, events, refresh: () => query.refetch(),
   };
@@ -122,7 +123,7 @@ function ConsoleWorkspace() {
       <nav className="flex flex-col gap-2 mt-5">{navigation.map(({ to, label, icon: Icon }) => <Button asChild key={to} variant={pathname.replace(/\/$/, "") === to ? "secondary" : "ghost"} className="dashboard-nav-item" title={collapsed ? label : undefined}><Link to={to} aria-label={label} aria-current={pathname.replace(/\/$/, "") === to ? "page" : undefined}><Icon /><span className="sidebar-label">{label}</span></Link></Button>)}</nav>
       <div className="mt-auto pt-20"><div className="border-t border-border pt-5 sidebar-label"><p className="eyebrow"><Activity size={12} />{value.samples.length ? "TELEMETRY CONNECTED" : "AWAITING TELEMETRY"}</p><p className="font-mono text-[9px] text-muted-foreground leading-6 mt-3">TRIVORA 2026<br />Human-approved operations</p></div><Button asChild variant="ghost" className="justify-start mt-5 text-xs" title="Back to showcase"><Link to="/"><ArrowUpRight /><span className="sidebar-label">Back to showcase</span></Link></Button></div>
     </aside>
-    <main className="console-main w-full overflow-x-hidden"><header className="console-topbar"><div className="flex items-center gap-3 min-w-0"><Button variant="ghost" size="icon" className="desktop-sidebar-toggle" title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</Button><Button variant="ghost" size="icon" className="mobile-sidebar-toggle" title="Open navigation" aria-label="Open navigation" onClick={() => setMobileOpen(!mobileOpen)}><Menu /></Button><span className="text-sm min-w-0 truncate">Operations console</span></div><div className="flex min-w-0 items-center gap-3">{value.adaptionConfigured && <span className="adaption-badge" role="status"><Sparkles size={12} />Powered by Adaption AI</span>}<span className="eyebrow dashboard-private">PRIVATE WORKSPACE</span><Button variant="ghost" size="icon" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><LogOut /></Button></div></header>
+    <main className="console-main w-full overflow-x-hidden"><header className="console-topbar"><div className="flex items-center gap-3 min-w-0"><Button variant="ghost" size="icon" className="desktop-sidebar-toggle" title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</Button><Button variant="ghost" size="icon" className="mobile-sidebar-toggle" title="Open navigation" aria-label="Open navigation" onClick={() => setMobileOpen(!mobileOpen)}><Menu /></Button><span className="text-sm min-w-0 truncate">Operations console</span></div><div className="flex min-w-0 items-center gap-3">{value.aiProvider === "adaption" && value.adaptionConfigured && <span className="adaption-badge" role="status"><Sparkles size={12} />Powered by Adaption · {adaptionModel}</span>}<span className="eyebrow dashboard-private">PRIVATE WORKSPACE</span><Button variant="ghost" size="icon" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><LogOut /></Button></div></header>
       <div className="console-body w-full min-w-0">{signOutError && <p className="console-alert" role="alert">{signOutError}</p>}{value.loadError && <div className="console-alert" role="alert">{value.loadError}<Button variant="outline" size="sm" className="ml-3" onClick={() => void value.refresh()}>Retry</Button></div>}<Outlet /></div>
     </main>
   </div></ConsoleContext.Provider>;

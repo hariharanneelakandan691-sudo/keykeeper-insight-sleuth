@@ -48,30 +48,25 @@ export async function completeLiveInvestigation(userId: string, incidentId: stri
 
 async function investigateLiveHost(userId: string, sample: MetricSample) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: settings, error } = await supabaseAdmin.from("sentinel_settings").select("adaption_key_encrypted,gemini_key_encrypted").eq("user_id", userId).maybeSingle();
+  const { data: settings, error } = await supabaseAdmin.from("sentinel_settings").select("ai_provider,gemini_key_encrypted").eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Unable to read provider settings.");
   const severity = classifyTelemetrySeverity(sample);
   const prompt = `Investigate a LIVE connected Python host ${severity} incident. Observed telemetry: ${JSON.stringify(sample)}. Server rules: MAJOR means error_rate >= 50; MINOR means error_rate < 50 and latency >= 800 ms; otherwise healthy. Explain likely root cause and metric evidence in under 180 words. Metrics alone cannot prove a crash or root cause. The only available recovery is the host operator's preconfigured local recovery endpoint. MINOR recovery is automatic only after successful investigation; MAJOR recovery always requires signed-in human approval. Do not invent logs, run commands, prescribe arbitrary shell commands, or claim recovery succeeded. Plain text only.`;
-  const { decryptCredential } = await import("./sentinel-credentials.server");
-  const failures: string[] = [];
-  let paused = false;
-  const guardedFetch: typeof fetch = async (input, init) => {
-    if (paused) return new Response(null, { status: 403 });
-    const response = await fetch(input, init);
-    if ([402, 403, 429].includes(response.status)) paused = true;
-    return response;
-  };
-  if (settings?.adaption_key_encrypted) {
+
+  if (settings?.ai_provider === "adaption") {
+    const key = process.env["ADAPTION_API_KEY"];
+    if (!key) return { ok: false, diagnosis: "Adaption · HTTP status unavailable: ADAPTION_API_KEY is not configured on the server. No automatic retries. Major recovery requires signed-in approval; minor recovery remains blocked.", model: "" };
     const { requestAdaptionInvestigation } = await import("./sentinel-adaption.server");
-    const result = await requestAdaptionInvestigation(await decryptCredential(settings.adaption_key_encrypted, userId), prompt, guardedFetch);
+    const result = await requestAdaptionInvestigation(key, prompt);
     if (result.ok) return result;
-    failures.push(result.failure);
+    return { ok: false, diagnosis: `${result.failure} No automatic retries. Major recovery requires signed-in approval; minor recovery remains blocked.`, model: "" };
   }
-  if (!paused && settings?.gemini_key_encrypted) {
+
+  if (settings?.gemini_key_encrypted) {
+    const { decryptCredential } = await import("./sentinel-credentials.server");
     const { requestGeminiInvestigation } = await import("./sentinel-gemini.server");
-    const result = await requestGeminiInvestigation(await decryptCredential(settings.gemini_key_encrypted, userId), prompt, guardedFetch);
-    if (result.ok) return result;
-    failures.push(result.diagnosis);
+    return requestGeminiInvestigation(await decryptCredential(settings.gemini_key_encrypted, userId), prompt);
   }
-  return { ok: false, diagnosis: failures.length ? `${failures.join("; ")} No automatic retries. Major recovery requires signed-in approval; minor recovery remains blocked.` : "No AI key configured. Save an Adaption or Gemini key in Settings. Major recovery remains available for signed-in approval; minor recovery is blocked.", model: "" };
+
+  return { ok: false, diagnosis: "No Gemini key configured. Save a Gemini key in Settings or select Adaption. Major recovery remains available for signed-in approval; minor recovery is blocked.", model: "" };
 }

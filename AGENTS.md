@@ -37,7 +37,7 @@ use the editor.
 - Keep console simulation transitions in sentinel-console and never mutate live samples during test recovery; Gemini output is advisory and cannot execute commands.
 - Store per-account provider keys encrypted with AES-GCM and account-bound additional data in server-only settings; browser storage must never hold provider credentials.
 - Verify webhook token hashes before accepting telemetry, scope samples to the token owner, and expose account reads through RLS; external callers cannot choose another user's identity.
-- Call Adaption Labs first (when the account saved a key) then Gemini models server-side with decrypted account keys and explicit fallback errors; provider failures must block simulated recovery rather than inventing AI output.
+- Route investigations only to the account's selected provider: Adaption uses the server-only ADAPTION_API_KEY and OpenAI-compatible chat completions, while Gemini uses its decrypted account key; never fall back across providers, and provider failures must block simulated recovery rather than inventing AI output.
 
 - Persist live incidents separately from simulations with one active incident per workspace; the unique active index provides durable single-flight AI investigation and failures never auto-retry.
 - Derive live severity on the server: investigated MINOR incidents auto-queue with policy attribution, while MAJOR incidents (including escalation and AI failure) require authenticated owner approval or rejection; use the service-only atomic consume operation, host execution reports, and subsequent healthy telemetry because delivery alone is not proof of recovery.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { approveSimulation, geminiModels, healthyMetrics, isHealthy, scenarios, startSimulation, telemetrySchema } from "@/lib/sentinel-console";
+import { investigationAttribution } from "@/lib/ai-providers";
 
 describe("Console scenario boundaries", () => {
   it("Payment API Timeout spikes actual chart input latency", () => {
@@ -37,5 +38,9 @@ describe("Console scenario boundaries", () => {
   });
   it("keeps the exact requested primary and fallback models", () => {
     expect(geminiModels).toEqual(["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+  });
+  it("attributes Adaption results with the provider and model", () => {
+    expect(investigationAttribution("adaption/gemma-4-31b-it")).toBe("Powered by Adaption · gemma-4-31b-it");
+    expect(investigationAttribution("gemini-3.5-flash-lite")).toBe("Gemini · gemini-3.5-flash-lite");
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { canApproveLiveRecovery, livePollInterval, liveTelemetrySchema, triggersLiveIncident } from "@/lib/sentinel-live";
 import { classifyTelemetrySeverity, healthyMetrics } from "@/lib/sentinel-console";
 import { pythonScript } from "@/lib/sentinel-python";
@@ -64,8 +64,15 @@ describe("Durable live investigation", () => {
   const updates: Record<string, unknown>[] = [];
   const inserts: Record<string, unknown>[] = [];
   let duplicate = false;
+  let provider = "adaption";
+  const originalAdaptionKey = process.env["ADAPTION_API_KEY"];
+  afterAll(() => {
+    if (originalAdaptionKey === undefined) delete process.env["ADAPTION_API_KEY"];
+    else process.env["ADAPTION_API_KEY"] = originalAdaptionKey;
+  });
   beforeEach(() => {
-    updates.length = 0; inserts.length = 0; duplicate = false; vi.restoreAllMocks(); mocks.from.mockClear();
+    process.env["ADAPTION_API_KEY"] = "test-only-adaption-key";
+    updates.length = 0; inserts.length = 0; duplicate = false; provider = "adaption"; vi.restoreAllMocks(); mocks.from.mockClear();
     mocks.rpc.mockReset();
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === "sentinel_escalate_minor_incident") return { data: null, error: null };
@@ -78,27 +85,27 @@ describe("Durable live investigation", () => {
         select: vi.fn(() => chain), eq: vi.fn(() => chain), lt: vi.fn(() => chain),
         update: vi.fn((value: Record<string, unknown>) => { updates.push(value); return chain; }),
         single: vi.fn(async () => duplicate ? { data: null, error: { code: "23505" } } : { data: { id: "incident" }, error: null }),
-        maybeSingle: vi.fn(async () => ({ data: { adaption_key_encrypted: "encrypted", gemini_key_encrypted: "encrypted" }, error: null })),
+        maybeSingle: vi.fn(async () => ({ data: { ai_provider: provider, gemini_key_encrypted: "encrypted" }, error: null })),
         then: (resolve: (value: { error: null }) => unknown) => Promise.resolve(resolve({ error: null })),
       };
       return table ? chain : chain;
     });
   });
   it("calls real Adaption request code with live MAJOR evidence, not simulation", async () => {
-    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ output_text: "Metric evidence suggests a host failure; cause uncertain." }));
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ choices: [{ message: { content: "Metric evidence suggests a host failure; cause uncertain." } }] }));
     await processLiveSample("owner", sample);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0]?.[0]).toBe("https://adaptionlabs.ai");
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.prod.adaptionlabs.ai/api/v1/chat/completions");
     const body = fetcher.mock.calls[0]?.[1]?.body;
     if (typeof body !== "string") throw new Error("No investigation payload");
-    const payload = JSON.parse(body) as { model: string; input: string };
+    const payload = JSON.parse(body) as { model: string; messages: { role: string; content: string }[] };
     expect(payload.model).toBe("gemma-4-31b-it");
-    expect(payload.input).toContain('"error_rate":100');
+    expect(payload.messages[0]?.content).toContain('"error_rate":100');
     expect(inserts[0]).toMatchObject({ severity: "MAJOR" });
     expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({ incident_id: "incident", investigation_ok: true, result_model: "adaption/gemma-4-31b-it" }));
   });
   it("passes successfully investigated MINOR incidents to the automatic queue rule", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ output_text: "Latency rose above the minor threshold." }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ choices: [{ message: { content: "Latency rose above the minor threshold." } }] }));
     await processLiveSample("owner", { ...sample, error_rate: 10, latency: 800 });
     expect(inserts[0]).toMatchObject({ severity: "MINOR" });
     expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({ investigation_ok: true }));
@@ -106,7 +113,7 @@ describe("Durable live investigation", () => {
   });
   it("reuses the escalated open incident instead of creating another", async () => {
     mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "sentinel_escalate_minor_incident" ? "existing-incident" : true, error: null }));
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ output_text: "Escalated error evidence requires approval." }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ choices: [{ message: { content: "Escalated error evidence requires approval." } }] }));
     await processLiveSample("owner", sample);
     expect(inserts).toHaveLength(0);
     expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({ incident_id: "existing-incident" }));
@@ -118,10 +125,26 @@ describe("Durable live investigation", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(updates).toHaveLength(0);
   });
-  it("falls back to Gemini for an unavailable Adaption provider", async () => {
-    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(Response.json({ candidates: [{ content: { parts: [{ text: "Possible crash based on error telemetry." }] } }] }));
+  it("keeps Adaption failures on Adaption without calling Gemini", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ error: { message: "Provider temporarily unavailable" } }, { status: 503 }));
     await processLiveSample("owner", sample);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.prod.adaptionlabs.ai/api/v1/chat/completions");
+    expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({
+      investigation_ok: false,
+      result_model: "",
+      result_diagnosis: expect.stringContaining("HTTP 503") as string,
+    }));
+    expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({
+      result_diagnosis: expect.stringContaining("Provider temporarily unavailable") as string,
+    }));
+  });
+  it("uses Gemini only when Gemini is the selected provider", async () => {
+    provider = "gemini";
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ candidates: [{ content: { parts: [{ text: "Possible crash based on error telemetry." }] } }] }));
+    await processLiveSample("owner", sample);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain("generativelanguage.googleapis.com");
     expect(mocks.rpc).toHaveBeenCalledWith("sentinel_finish_live_investigation", expect.objectContaining({ investigation_ok: true, result_model: "gemini-3.5-flash-lite" }));
   });
   it.each([402, 403, 429])("stops automated provider work on %s and preserves manual MAJOR handling", async (status) => {

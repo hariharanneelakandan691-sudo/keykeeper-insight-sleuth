@@ -1,28 +1,67 @@
-export const adaptionModel = "gemma-4-31b-it";
-type AdaptionResult = { output?: unknown; output_text?: unknown; text?: unknown; response?: unknown; result?: unknown; choices?: { message?: { content?: unknown }; text?: unknown }[] };
-function extractText(result: AdaptionResult): string {
-  const candidates = [result.output_text, result.output, result.text, result.response, result.result, result.choices?.[0]?.message?.content, result.choices?.[0]?.text];
-  for (const value of candidates) {
-    if (typeof value === "string" && value.trim()) return value.trim();
-    if (Array.isArray(value)) {
-      const joined = value.map((item) => typeof item === "string" ? item : typeof item?.text === "string" ? item.text : Array.isArray(item?.content) ? item.content.map((part: { text?: string }) => part?.text ?? "").join("") : "").join("\n").trim();
-      if (joined) return joined;
-    }
+import { adaptionModel } from "./ai-providers";
+
+export const adaptionApiUrl = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
+
+type AdaptionContentPart = { type?: string; text?: string };
+type AdaptionResponse = {
+  choices?: { message?: { content?: string | AdaptionContentPart[] } }[];
+};
+type AdaptionErrorBody = { error?: { message?: unknown } | unknown; message?: unknown; detail?: unknown };
+
+function withoutCredential(value: string, key: string): string {
+  return value
+    .replaceAll(key, "[hidden]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [hidden]")
+    .slice(0, 600);
+}
+
+function errorMessage(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as AdaptionErrorBody;
+    const nested = parsed.error;
+    const candidates = [
+      typeof nested === "object" && nested !== null && "message" in nested ? nested.message : undefined,
+      typeof nested === "string" ? nested : undefined,
+      parsed.message,
+      parsed.detail,
+    ];
+    const message = candidates.find((value): value is string => typeof value === "string" && Boolean(value.trim()));
+    if (message) return message.trim();
+  } catch {
+    // Some gateways return plain text or HTML rather than a JSON error object.
   }
+  return body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || "No provider error message returned";
+}
+
+function extractText(result: AdaptionResponse): string {
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) return content.map((part) => part.text ?? "").join("\n").trim();
   return "";
 }
+
 export async function requestAdaptionInvestigation(key: string, prompt: string, fetcher: typeof fetch = fetch) {
   try {
-    const response = await fetcher("https://adaptionlabs.ai", {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: adaptionModel, input: prompt }), signal: AbortSignal.timeout(30000),
+    const response = await fetcher(adaptionApiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: adaptionModel,
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 1000,
+      }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
-      const reason = response.status === 401 || response.status === 403 ? "key rejected or access denied" : response.status === 429 ? "quota or rate limit reached" : `provider error (${response.status})`;
-      return { ok: false as const, failure: `${adaptionModel}: ${reason}` };
+      const message = withoutCredential(errorMessage(await response.text()), key);
+      return { ok: false as const, failure: `Adaption · HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}: ${message}` };
     }
-    const text = extractText(await response.json() as AdaptionResult);
+    const text = extractText(await response.json() as AdaptionResponse);
     if (text) return { ok: true as const, diagnosis: text.slice(0, 12000), model: `adaption/${adaptionModel}` };
-    return { ok: false as const, failure: `${adaptionModel}: no investigation returned` };
-  } catch { return { ok: false as const, failure: `${adaptionModel}: request timed out or provider unreachable` }; }
+    return { ok: false as const, failure: `Adaption · HTTP ${response.status}: No investigation returned` };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Provider unreachable";
+    return { ok: false as const, failure: `Adaption · HTTP status unavailable: ${withoutCredential(reason, key)}` };
+  }
 }

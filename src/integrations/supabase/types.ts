@@ -84,6 +84,7 @@ export type Database = {
       sentinel_settings: {
         Row: {
           adaption_key_encrypted: string | null
+          ai_provider: string
           gemini_key_encrypted: string | null
           pending_recovery: boolean
           updated_at: string
@@ -93,6 +94,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           adaption_key_encrypted?: string | null
+          ai_provider?: string
           gemini_key_encrypted?: string | null
           pending_recovery?: boolean
           updated_at?: string
@@ -101,6 +103,7 @@ export type Database = {
         }
         Update: {
           adaption_key_encrypted?: string | null
+          ai_provider?: string
           gemini_key_encrypted?: string | null
           pending_recovery?: boolean
           updated_at?: string
