@@ -77,3 +77,8 @@ The operator compares each explanation with the fault that was injected.
 ## Disclosures
 
 Lovable, Adaption, Google Gemini, `psutil`, `requests`, SQLite, and AI development assistants including Claude.
+
+## Reliability, cost and scaling
+- Reliability: major recovery needs approval, and recovery is verified with new telemetry. If Adaption fails, it does not silently switch providers.
+- Cost: the prototype uses managed hosting and free build credits; AI usage is billed per token, so investigations should run per incident, not per metric sample.
+- Scaling (planned): more hosts with separate tokens, rate limits, data retention limits and queued AI investigations.
